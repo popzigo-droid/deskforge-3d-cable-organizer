@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DeskForge 3D — Parametric Cable, Charger & SD/USB Desk Organizer Configurator</title>
+<style>
+  :root {
+    --bg: #0a0d13;
+    --panel: #121722;
+    --border: #242e42;
+    --accent: #e5b869;
+    --accent2: #58b8ff;
+    --text: #eaf0f8;
+    --muted: #8e9db5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #sidebar {
+    width: 375px;
+    min-width: 330px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 16px 16px 24px;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 11px;
+  }
+  .brand h1 { font-size: 18px; letter-spacing: 0.4px; color: var(--accent); }
+  .brand span { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
+  .badge {
+    background: rgba(88,184,255,0.14);
+    border: 1px solid rgba(88,184,255,0.42);
+    color: var(--accent2);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .section {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .section h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--accent);
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .preset-btn {
+    background: #1a2335;
+    color: var(--text);
+    border: 1px solid #2e3e5a;
+    border-radius: 7px;
+    padding: 7px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .dim-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .dim-table td {
+    padding: 4px 2px;
+    vertical-align: middle;
+  }
+  .dim-table td:last-child { text-align: right; width: 82px; }
+  .num-in {
+    width: 68px;
+    background: #0c1018;
+    color: var(--accent2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 4px;
+  }
+  select {
+    width: 100%;
+    background: #0c1018;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .btn-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  button, .btn-link {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button:hover, .btn-link:hover { opacity: 0.92; transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: #11151d; }
+  .btn-secondary { background: #1e2a3f; color: var(--text); border: 1px solid #334768; }
+  .btn-buy {
+    background: linear-gradient(135deg, #27c281, #199e68);
+    color: #fff;
+    display: block;
+    width: 100%;
+    padding: 11px;
+    font-size: 13px;
+  }
+  #viewport {
+    flex: 1;
+    position: relative;
+    background: radial-gradient(circle at 55% 42%, #1c2435 0%, #0a0d13 78%);
+  }
+  #hud {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: rgba(12, 16, 24, 0.84);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12px;
+    line-height: 1.55;
+    pointer-events: none;
+  }
+  #hud b { color: var(--accent); }
+  #hint {
+    position: absolute;
+    bottom: 14px;
+    right: 16px;
+    background: rgba(12, 16, 24, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  @media (max-width: 820px) {
+    body { flex-direction: column; overflow: auto; height: auto; }
+    #sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+    #viewport { height: 55vh; min-height: 360px; }
+  }
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <div class="brand">
+    <div>
+      <h1>DeskForge 3D Pro</h1>
+      <span>Parametric Cable, Charger &amp; SD/USB Organizer</span>
+    </div>
+    <span class="badge">Support-Free</span>
+  </div>
+
+  <div class="section">
+    <h2>Quick Desk Presets</h2>
+    <div class="preset-row">
+      <button class="preset-btn" onclick="applyPreset(120,65,34,4,5.4,3,3,2)">Compact<br>120×65</button>
+      <button class="preset-btn" onclick="applyPreset(160,85,42,6,5.6,4,4,3)">Standard Pro<br>160×85</button>
+      <button class="preset-btn" onclick="applyPreset(220,100,48,8,6.2,6,6,4)">Studio XL<br>220×100</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>1. Dimensions Table (mm)</h2>
+    <table class="dim-table">
+      <tr>
+        <td>Length X (mm)</td>
+        <td><input id="nL" class="num-in" type="number" min="100" max="280" step="2" value="160"></td>
+      </tr>
+      <tr><td colspan="2"><input id="rL" type="range" min="100" max="280" step="2" value="160"></td></tr>
+      <tr>
+        <td>Depth Y (mm)</td>
+        <td><input id="nD" class="num-in" type="number" min="55" max="140" step="2" value="85"></td>
+      </tr>
+      <tr><td colspan="2"><input id="rD" type="range" min="55" max="140" step="2" value="85"></td></tr>
+      <tr>
+        <td>Rear Height Z (mm)</td>
+        <td><input id="nH" class="num-in" type="number" min="24" max="68" step="2" value="42"></td>
+      </tr>
+      <tr><td colspan="2"><input id="rH" type="range" min="24" max="68" step="2" value="42"></td></tr>
+      <tr>
+        <td>Wall Thickness (mm)</td>
+        <td><input id="nW" class="num-in" type="number" min="2.2" max="5.0" step="0.2" value="3.2"></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>2. Cable Comb &amp; Media Slots</h2>
+    <table class="dim-table">
+      <tr>
+        <td>Cable Channels (USB-C/HDMI)</td>
+        <td><input id="nCables" class="num-in" type="number" min="2" max="10" step="1" value="6"></td>
+      </tr>
+      <tr>
+        <td>Cable Slot Width (mm)</td>
+        <td><input id="nCW" class="num-in" type="number" min="3.6" max="9.5" step="0.2" value="5.6"></td>
+      </tr>
+      <tr>
+        <td>Full-Size SD Slots</td>
+        <td><input id="nSD" class="num-in" type="number" min="0" max="6" step="1" value="4"></td>
+      </tr>
+      <tr>
+        <td>microSD Slots</td>
+        <td><input id="nMSD" class="num-in" type="number" min="0" max="8" step="1" value="4"></td>
+      </tr>
+      <tr>
+        <td>USB-A / USB-C Docks</td>
+        <td><input id="nUSB" class="num-in" type="number" min="0" max="6" step="1" value="3"></td>
+      </tr>
+    </table>
+    <label style="font-size:11px;color:var(--muted);margin-top:2px;">Filament Finish Preview</label>
+    <select id="selColor">
+      <option value="#202733">Matte Charcoal PLA (Default)</option>
+      <option value="#9b784a">Warm Bronze / Wood PLA</option>
+      <option value="#dce3ee">Nordic Matte White PLA</option>
+      <option value="#234840">Deep Forest Green PLA</option>
+    </select>
+  </div>
+
+  <div class="section">
+    <h2>3. Export 3D Print Files</h2>
+    <div class="btn-group">
+      <button class="btn-primary" onclick="exportSTL()">⬇ Download .STL</button>
+      <button class="btn-secondary" onclick="exportSCAD()">⬇ Export .SCAD</button>
+    </div>
+    <a id="buyLink" class="btn-link btn-buy" href="https://buy.polar.sh/polar_cl_OhXgg70Di76eDLJZl3303Kk2KIiPxoBVrzJXe3iHh0U" target="_blank" rel="noopener">
+      🛒 Full Pro Pack + OpenSCAD + Ready STLs — 2,99 €
+    </a>
+    <div style="font-size:11px;color:var(--muted);text-align:center;">
+      Includes offline HTML Configurator, OpenSCAD Customizer script, 2× ready-to-print STLs &amp; 4K Guide.
+    </div>
+  </div>
+</div>
+
+<div id="viewport">
+  <div id="hud">
+    <div><b>DeskForge 3D Pro</b> — Live Parametric Preview</div>
+    <div id="hudDims">Outer: 160 × 85 × 42 mm | Wall: 3.2 mm</div>
+    <div id="hudSlots">Slots: 6 Cables (5.6 mm) · 4 SD · 4 microSD · 3 USB</div>
+    <div id="hudEst">Print: ~100% Support-Free FDM (0.20 mm, 3 walls)</div>
+  </div>
+  <div id="hint">Left-Drag: Orbit · Right-Drag: Pan · Scroll: Zoom</div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+
+const vp = document.getElementById('viewport');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, vp.clientWidth / vp.clientHeight, 1, 2000);
+camera.position.set(165, 135, 185);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(vp.clientWidth, vp.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+vp.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 18, 0);
+
+// Studio 3-point lighting
+scene.add(new THREE.AmbientLight(0xd8e4f5, 0.72));
+const key = new THREE.DirectionalLight(0xfff4e0, 1.85);
+key.position.set(180, 260, 190);
+key.castShadow = true;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x88bfff, 0.8);
+fill.position.set(-200, 120, -140);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffcb80, 0.9);
+rim.position.set(0, 140, -240);
+scene.add(rim);
+
+// Subtle grid floor
+const grid = new THREE.GridHelper(320, 16, 0x33415a, 0x1a2233);
+scene.add(grid);
+
+let modelGroup = new THREE.Group();
+scene.add(modelGroup);
+
+function getParams() {
+  return {
+    L: Math.max(100, Math.min(280, parseFloat(document.getElementById('nL').value) || 160)),
+    D: Math.max(55, Math.min(140, parseFloat(document.getElementById('nD').value) || 85)),
+    H: Math.max(24, Math.min(68, parseFloat(document.getElementById('nH').value) || 42)),
+    wall: Math.max(2.2, Math.min(5.0, parseFloat(document.getElementById('nW').value) || 3.2)),
+    cables: Math.max(2, Math.min(10, parseInt(document.getElementById('nCables').value) || 6)),
+    cw: Math.max(3.6, Math.min(9.5, parseFloat(document.getElementById('nCW').value) || 5.6)),
+    sd: Math.max(0, Math.min(6, parseInt(document.getElementById('nSD').value) || 0)),
+    msd: Math.max(0, Math.min(8, parseInt(document.getElementById('nMSD').value) || 0)),
+    usb: Math.max(0, Math.min(6, parseInt(document.getElementById('nUSB').value) || 0)),
+    color: document.getElementById('selColor').value,
+  };
+}
+
+function addSolidBox(group, mat, w, h, d, x, y, z) {
+  if (w <= 0.2 || h <= 0.2 || d <= 0.2) return;
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+}
+
+function rebuildModel() {
+  const p = getParams();
+  scene.remove(modelGroup);
+  modelGroup = new THREE.Group();
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(p.color),
+    roughness: 0.42,
+    metalness: 0.08,
+  });
+
+  const baseH = 3.6;
+  const combH = Math.min(p.H - 6, 22);
+  const combD = Math.min(p.D * 0.30, 24);
+  const mediaD = (p.sd > 0 || p.msd > 0 || p.usb > 0) ? 24 : 0;
+  const mediaH = Math.min(p.H - 4, 24);
+  const trayD = Math.max(16, p.D - combD - mediaD);
+
+  // Z coordinates: Front = +D/2 (facing camera), Rear = -D/2
+  const zFront = p.D / 2;
+  const zCombBack = zFront - combD;
+  const zMediaBack = zCombBack - mediaD;
+  const zRear = -p.D / 2;
+
+  // 1. Solid continuous base slab (watertight foundation)
+  addSolidBox(modelGroup, mat, p.L, baseH, p.D, 0, baseH / 2, 0);
+
+  // 2. Front Cable Comb teeth (solid blocks between cable slots -> clean watertight geometry!)
+  const usableX = p.L - 12;
+  const step = usableX / p.cables;
+  const toothH = combH - baseH;
+  const toothY = baseH + toothH / 2;
+  const toothZ = zFront - combD / 2;
+  let prevEdge = -p.L / 2;
+  for (let i = 0; i < p.cables; i++) {
+    const slotCenter = -usableX / 2 + step * (i + 0.5);
+    const slotLeft = slotCenter - p.cw / 2;
+    const slotRight = slotCenter + p.cw / 2;
+    const w = slotLeft - prevEdge;
+    if (w > 0.8) {
+      addSolidBox(modelGroup, mat, w, toothH, combD, prevEdge + w / 2, toothY, toothZ);
+    }
+    prevEdge = slotRight;
+  }
+  const lastW = p.L / 2 - prevEdge;
+  if (lastW > 0.8) {
+    addSolidBox(modelGroup, mat, lastW, toothH, combD, prevEdge + lastW / 2, toothY, toothZ);
+  }
+
+  // 3. Media Dock Deck (solid raised deck with recessed dark slot indicators + structural dividers)
+  if (mediaD > 0) {
+    const mCenterZ = zCombBack - mediaD / 2;
+    // Lower solid body up to mediaH - 12
+    const lowerMH = Math.max(4, mediaH - 12 - baseH);
+    addSolidBox(modelGroup, mat, p.L, lowerMH, mediaD, 0, baseH + lowerMH / 2, mCenterZ);
+    // Side walls framing the media deck up to total height
+    addSolidBox(modelGroup, mat, p.wall, p.H - baseH, mediaD, -p.L / 2 + p.wall / 2, baseH + (p.H - baseH) / 2, mCenterZ);
+    addSolidBox(modelGroup, mat, p.wall, p.H - baseH, mediaD,  p.L / 2 - p.wall / 2, baseH + (p.H - baseH) / 2, mCenterZ);
+    // Front & back lip of media deck
+    const slotBandH = 12;
+    const slotBandY = mediaH - slotBandH / 2;
+    addSolidBox(modelGroup, mat, p.L - 2 * p.wall, slotBandH, 3.0, 0, slotBandY, zCombBack - 1.5);
+    addSolidBox(modelGroup, mat, p.L - 2 * p.wall, slotBandH, 3.0, 0, slotBandY, zMediaBack + 1.5);
+
+    // Constructive media slot separators (SD + microSD + USB) so exported STL has REAL physical slots!
+    const innerL = p.L - 2 * p.wall;
+    const totalSlots = p.sd + p.msd + p.usb;
+    if (totalSlots > 0) {
+      const slotSpecs = [];
+      for (let i = 0; i < p.sd; i++) slotSpecs.push({ w: 3.0, tag: 'SD' });
+      for (let i = 0; i < p.msd; i++) slotSpecs.push({ w: 1.8, tag: 'mSD' });
+      for (let i = 0; i < p.usb; i++) slotSpecs.push({ w: 13.2, tag: 'USB' });
+      const sumW = slotSpecs.reduce((a, b) => a + b.w, 0);
+      const gapCount = slotSpecs.length + 1;
+      const gapW = Math.max(2.2, (innerL - sumW) / gapCount);
+      let cursor = -innerL / 2;
+      for (let i = 0; i < slotSpecs.length; i++) {
+        if (cursor + gapW <= innerL / 2) {
+          addSolidBox(modelGroup, mat, gapW, slotBandH, mediaD - 6.0, cursor + gapW / 2, slotBandY, mCenterZ);
+        }
+        cursor += gapW + slotSpecs[i].w;
+      }
+      if (innerL / 2 - cursor > 1.0) {
+        addSolidBox(modelGroup, mat, innerL / 2 - cursor, slotBandH, mediaD - 6.0, cursor + (innerL / 2 - cursor) / 2, slotBandY, mCenterZ);
+      }
+    } else {
+      addSolidBox(modelGroup, mat, innerL, slotBandH, mediaD - 6.0, 0, slotBandY, mCenterZ);
+    }
+  }
+
+  // 4. Deep Rear Utility Tray (4 solid perimeter walls -> GaN charger / phone / AirPods bay)
+  const wallH = p.H - baseH;
+  const wallY = baseH + wallH / 2;
+  const trayCenterZ = zMediaBack - trayD / 2;
+  // Back wall
+  addSolidBox(modelGroup, mat, p.L, wallH, p.wall, 0, wallY, zRear + p.wall / 2);
+  // Divider wall between media zone and rear tray
+  addSolidBox(modelGroup, mat, p.L, wallH, p.wall, 0, wallY, zMediaBack - p.wall / 2);
+  // Left & Right tray walls
+  addSolidBox(modelGroup, mat, p.wall, wallH, trayD, -p.L / 2 + p.wall / 2, wallY, trayCenterZ);
+  addSolidBox(modelGroup, mat, p.wall, wallH, trayD,  p.L / 2 - p.wall / 2, wallY, trayCenterZ);
+
+  scene.add(modelGroup);
+
+  const volCm3 = ((p.L * p.D * baseH + p.L * combD * 10 + p.L * p.H * p.wall * 2.2) / 1000).toFixed(0);
+  const grams = Math.round(volCm3 * 0.42);
+  document.getElementById('hudDims').textContent = `Outer: ${p.L} × ${p.D} × ${p.H} mm | Wall: ${p.wall.toFixed(1)} mm`;
+  document.getElementById('hudSlots').textContent = `Slots: ${p.cables} Cables (${p.cw.toFixed(1)} mm) · ${p.sd} SD · ${p.msd} microSD · ${p.usb} USB`;
+  document.getElementById('hudEst').textContent = `Est. Filament: ~${grams} g PLA | 100% Support-Free FDM`;
+}
+
+// Sync range sliders <-> number table
+[['nL','rL'], ['nD','rD'], ['nH','rH']].forEach(([nId, rId]) => {
+  const n = document.getElementById(nId), r = document.getElementById(rId);
+  n.addEventListener('input', () => { r.value = n.value; rebuildModel(); });
+  r.addEventListener('input', () => { n.value = r.value; rebuildModel(); });
+});
+['nW','nCables','nCW','nSD','nMSD','nUSB','selColor'].forEach(id => {
+  document.getElementById(id).addEventListener('input', rebuildModel);
+  document.getElementById(id).addEventListener('change', rebuildModel);
+});
+
+window.applyPreset = (L, D, H, cables, cw, sd, msd, usb) => {
+  document.getElementById('nL').value = document.getElementById('rL').value = L;
+  document.getElementById('nD').value = document.getElementById('rD').value = D;
+  document.getElementById('nH').value = document.getElementById('rH').value = H;
+  document.getElementById('nCables').value = cables;
+  document.getElementById('nCW').value = cw;
+  document.getElementById('nSD').value = sd;
+  document.getElementById('nMSD').value = msd;
+  document.getElementById('nUSB').value = usb;
+  rebuildModel();
+};
+
+window.exportSTL = () => {
+  const p = getParams();
+  // Rotate so Z is UP for slicers (PrusaSlicer / Bambu Studio / Cura)
+  const clone = modelGroup.clone();
+  clone.rotation.x = Math.PI / 2;
+  clone.updateMatrixWorld(true);
+  const exporter = new STLExporter();
+  const binary = exporter.parse(clone, { binary: true });
+  const blob = new Blob([binary], { type: 'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `DeskForge_${p.L}x${p.D}x${p.H}_${p.cables}Cables.stl`;
+  a.click();
+};
+
+window.exportSCAD = () => {
+  const p = getParams();
+  const scad = `// Generated by DeskForge 3D Pro Configurator\ntotal_length = ${p.L};\ntotal_depth = ${p.D};\ntotal_height = ${p.H};\nwall_thickness = ${p.wall};\ncable_slot_count = ${p.cables};\ncable_slot_width = ${p.cw};\nsd_card_slots = ${p.sd};\nmicrosd_slots = ${p.msd};\nusb_slots = ${p.usb};\n// Open in OpenSCAD or MakerWorld Customizer with EMA_Parametric_Desk_Cable_Organizer.scad\n`;
+  const blob = new Blob([scad], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `DeskForge_${p.L}x${p.D}x${p.H}_Preset.scad`;
+  a.click();
+};
+
+rebuildModel();
+window.addEventListener('resize', () => {
+  camera.aspect = vp.clientWidth / vp.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(vp.clientWidth, vp.clientHeight);
+});
+
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>
